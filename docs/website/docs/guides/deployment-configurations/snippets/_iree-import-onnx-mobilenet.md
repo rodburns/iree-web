@@ -10,7 +10,7 @@ as an example, import using IREE's [ONNX importer](../ml-frameworks/onnx.md):
 Download the model you want to compile and run.
 
 ```bash
-wget https://github.com/onnx/models/raw/refs/heads/main/validated/vision/classification/mobilenet/model/mobilenetv2-10.onnx
+curl -L -O https://github.com/onnx/models/raw/refs/heads/main/validated/vision/classification/mobilenet/model/mobilenetv2-10.onnx
 ```
 
 Import to MLIR using IREE's ONNX importer.

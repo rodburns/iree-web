@@ -156,7 +156,9 @@ that your target CPU supports them.
     vector and matrix instructions that make ML workloads fast.
 
     If you specify instructions that your CPU doesn't support, the program
-    will compile but will crash at runtime with an "illegal instruction" error.
+    will compile but will crash when it runs. The runtime doesn't check CPU
+    features before running a program, so the crash may not come with a
+    useful error message.
 
 IREE gives you three flags to describe the target CPU:
 
@@ -179,8 +181,8 @@ If you run the compiled program on the same machine that runs
 
 The compiler detects your CPU model and all of the instruction set extensions
 it supports, and generates code that uses them. This is the right choice for
-most users. The target triple also defaults to your host,
-so you don't need to set it.
+most users. The target triple also defaults to your host, so you don't need to
+set it.
 
 ##### Run on a different machine of the same architecture
 
@@ -196,19 +198,25 @@ The compiler fills in the instruction set extensions that the named CPU
 supports. This works for x86, AArch64 and RISC-V 64 targets.
 
 To find the name for a CPU, run the following on the deployment machine if
-you have [Clang](https://clang.llvm.org/) or GCC installed:
+it has [Clang](https://clang.llvm.org/) installed:
 
-=== "Clang"
+=== "x86"
 
     ```shell
     clang -march=native -### -c -x c /dev/null 2>&1 | grep -o '"-target-cpu" "[^"]*"'
     ```
 
-=== "GCC (x86)"
+=== "Arm and RISC-V"
 
     ```shell
-    gcc -march=native -Q --help=target | grep -- '-march='
+    clang -mcpu=native -### -c -x c /dev/null 2>&1 | grep -o '"-target-cpu" "[^"]*"'
     ```
+
+Clang can only name CPUs that it knows about, so an older Clang may report an
+older model than the machine has. For example, Apple's Clang may name an
+earlier Apple silicon generation. Running `iree-compile` with
+`--iree-llvmcpu-target-cpu=host` on the deployment machine always uses the
+correct CPU.
 
 Some common values are:
 
@@ -217,7 +225,7 @@ Some common values are:
 | Intel x86 | `skylake`, `icelake-server`, `sapphirerapids`, `alderlake` |
 | AMD x86 | `znver2`, `znver3`, `znver4`, `znver5` |
 | Arm servers | `neoverse-n1`, `neoverse-v1`, `neoverse-v2` |
-| Apple silicon | `apple-m1`, `apple-m2`, `apple-m3`, `apple-m4` |
+| Apple silicon | `apple-m1`, `apple-m2`, `apple-m3`, `apple-m4`, `apple-m5` |
 
 !!! tip "Target a family of x86 CPUs"
 
@@ -226,12 +234,12 @@ Some common values are:
 
     | Level | Adds |
     | ----- | ---- |
-    | `x86-64-v2` | SSE4.2, POPCNT |
-    | `x86-64-v3` | AVX2, FMA, BMI2 (most x86 CPUs since 2015) |
-    | `x86-64-v4` | AVX-512 |
+    | `x86-64-v2` | SSE3, SSSE3, SSE4.1, SSE4.2, POPCNT |
+    | `x86-64-v3` | AVX, AVX2, FMA, BMI1, BMI2, F16C |
+    | `x86-64-v4` | AVX-512 (F, BW, CD, DQ, VL) |
 
     For example, `--iree-llvmcpu-target-cpu=x86-64-v3` produces code that runs
-    on any CPU with AVX2.
+    on any CPU that supports all of the `x86-64-v3` instructions.
 
 ##### Add or remove individual instruction set extensions
 
@@ -248,9 +256,10 @@ disable SVE:
 
 !!! note
 
-    `host` must be used either for both `--iree-llvmcpu-target-cpu` and
-    `--iree-llvmcpu-target-cpu-features`, or not at all. Combining `host` with
-    an explicit CPU name or feature list is an error.
+    If you set `--iree-llvmcpu-target-cpu` or
+    `--iree-llvmcpu-target-cpu-features` to `host`, leave the other flag unset
+    or also set it to `host`. Combining `host` with an explicit CPU name or
+    feature list is an error.
 
 ##### Cross-compile for a different architecture
 
@@ -285,7 +294,11 @@ iree-compile --iree-llvmcpu-list-targets
     arm64_32   - ARM64 (little endian ILP32)
     armeb      - ARM (big endian)
     riscv32    - 32-bit RISC-V
+    riscv32be  - 32-bit big endian RISC-V
     riscv64    - 64-bit RISC-V
+    riscv64be  - 64-bit big endian RISC-V
+    thumb      - Thumb
+    thumbeb    - Thumb (big endian)
     wasm32     - WebAssembly 32-bit
     wasm64     - WebAssembly 64-bit
     x86        - 32-bit X86: Pentium-Pro and above
